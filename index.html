@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scaling Gain Estimator: Learning to Allocate Test-Time Compute Dynamically for Vision-Language-Action Models</title>
+<meta name="description" content="Scaling Gain Estimator (SGE) learns when to scale: a lightweight linear model on the frozen VLA policy's representations that predicts the gain of applying test-time scaling at the current step.">
+<style>
+:root{--ink:#1c2330;--muted:#5b6474;--line:#e3e6eb;--bg:#ffffff;--soft:#f6f7f9;--accent:#c0392b;--ours:#eef1fb}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto;padding:0 24px}
+header{padding:64px 0 36px;text-align:center}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(28px,4.4vw,44px);line-height:1.18;margin:0 0 26px;letter-spacing:-.01em;text-wrap:balance}
+h1 .sub{display:block;font-weight:400;font-size:.72em;margin-top:.35em;color:#2b3445}
+.authors{font-size:18.5px;line-height:1.9;margin:0 auto 10px;max-width:860px}
+.authors span{white-space:nowrap;margin:0 9px}
+.affil{color:var(--muted);font-size:15.5px;line-height:1.75;margin:0 0 28px}
+.affil span{white-space:nowrap;margin:0 10px}
+sup{font-size:.68em;line-height:0}
+.btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:10px 20px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:15.5px;transition:transform .12s,background .12s}
+.btn:hover{background:#000;transform:translateY(-1px)}
+.btn svg{width:18px;height:18px;fill:currentColor;flex:none}
+.btn.off{background:#e9ebef;color:#8a92a0;cursor:default;pointer-events:none}
+.btn.off::after{content:"coming soon";font-weight:500;font-size:12px;opacity:.9;margin-left:2px}
+section{padding:34px 0;border-top:1px solid var(--line)}
+h2{font-family:Georgia,"Times New Roman",serif;font-size:28px;margin:0 0 18px;text-align:center}
+h3{font-size:18px;margin:34px 0 10px}
+p{margin:0 0 14px}
+.abstract p{text-align:justify;hyphens:auto}
+figure{margin:26px 0 8px}
+.teaser{border-top:0;padding-top:0}
+.teaser figure{margin-top:0}
+.tablewrap{margin-top:34px}
+figure img{display:block;width:100%;height:auto;border-radius:6px}
+figure.narrow img{max-width:640px;margin:0 auto}
+figcaption,.cap{color:#3d4656;font-size:15px;line-height:1.6;margin-top:12px;text-align:justify}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.tablewrap{overflow-x:auto;margin:10px 0 6px}
+table{border-collapse:collapse;margin:0 auto;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:6px 12px;text-align:center}
+thead th{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);font-weight:600}
+table{border-bottom:2px solid var(--ink)}
+td:first-child,th:first-child{text-align:left}
+tr.grp td{font-style:italic;text-align:left;border-top:1px solid #9aa2af;padding-top:8px}
+tr.grp.first td{border-top:0}
+.ours{background:var(--ours);font-weight:700}
+th.ours{font-weight:600}
+.pm{color:#6b7382;font-weight:400;font-size:.9em}
+.ours .pm{color:#4b5364;font-weight:600}
+.vid{margin:22px 0}
+video{display:block;width:100%;height:auto;border-radius:8px;background:#000;border:1px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;font-size:14.5px;color:var(--muted);margin:4px 0 18px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:2px solid var(--accent)}
+.sw.g{border-color:#9aa0a8}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:16px 18px;overflow-x:auto;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0}
+footer{border-top:1px solid var(--line);padding:26px 0 48px;color:var(--muted);font-size:14px;text-align:center}
+@media (max-width:760px){.two{grid-template-columns:1fr}body{font-size:16px}header{padding-top:40px}}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <h1>Scaling Gain Estimator<span class="sub">Learning to Allocate Test-Time Compute Dynamically for Vision-Language-Action Models</span></h1>
+  <p class="authors">
+    <span>Yangchenchen Jin<sup>1</sup></span>
+    <span>Yuning Han<sup>1</sup></span>
+    <span>Yudong Liu<sup>2</sup></span>
+    <span>Yunze Man<sup>3</sup></span>
+    <span>Lin Duan<sup>2</sup></span>
+    <span>Tamer Kahveci<sup>1</sup></span>
+    <span>Hongxu Yin<sup>3</sup></span>
+    <span>Jingwei Sun<sup>1</sup></span>
+  </p>
+  <p class="affil">
+    <span><sup>1</sup>University of Florida</span>
+    <span><sup>2</sup>Duke University</span>
+    <span><sup>3</sup>NVIDIA</span>
+  </p>
+  <!-- LINKS: paste a URL into data-href to activate a button; leave it empty to keep the button greyed out. -->
+  <div class="btns">
+    <a class="btn" data-href="" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM8.5 12v1.5h7V12h-7zm0 3v1.5h7V15h-7zm0 3v1.5h5V18h-5z"/></svg>Paper</a>
+    <a class="btn" data-href="" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+    <a class="btn" data-href="" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M12 2 3 6.5v11L12 22l9-4.5v-11L12 2zm0 2.2 6.3 3.15L12 10.5 5.7 7.35 12 4.2zM5 9.1l6 3v7.3l-6-3V9.1zm8 10.3v-7.3l6-3v7.3l-6 3z"/></svg>Model Weights</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="teaser">
+  <figure>
+    <img src="static/images/fig1_pipeline.png" alt="Overview of the Scaling Gain Estimator pipeline" loading="lazy">
+    <figcaption><b>The SGE decides <i>when</i> to scale, before any candidate exists.</b> At each decision step, the SGE reads the internal representation that the frozen VLA has already computed and predicts the scaling gain <i>&gcirc;</i>. If <i>&gcirc;</i>&thinsp;&gt;&thinsp;<i>&theta;</i>, the TTS is triggered at this step: samples <i>N</i> candidates and picks the one to execute. Otherwise the step is skipped: the original action chunk is executed and the selector is never called. The decision costs one dot product (10<sup>&minus;5</sup>&thinsp;s) and no candidate. The SGE is trained offline with unbiased labels built from randomized rollouts. Snowflake: frozen model; flame: trained model.</figcaption>
+  </figure>
+</section>
+
+<section class="abstract">
+  <h2>Abstract</h2>
+  <p>Test-time scaling (TTS) improves the performance of vision-language-action (VLA) models by sampling multiple candidate actions and selecting the best one at each action step. However, applying TTS at every step introduces substantial computational overhead from both candidate generation and selection, significantly increasing task completion time. We observe that the effectiveness of TTS varies substantially between action steps, and applying TTS at certain steps can even reduce task success rates. Motivated by this observation, we propose the Scaling Gain Estimator (SGE), which learns &ldquo;when to scale&rdquo; by predicting the expected improvement in task success from applying TTS at the current step. SGE is a lightweight linear model built on the frozen VLA policy's representations. It is trained using only binary success/failure feedback from TTS rollouts, requiring neither expert demonstrations nor state resets. By selectively allocating additional computation only to steps where TTS is predicted to be beneficial, SGE improves both task success rates and execution efficiency over full-time TTS. We evaluate SGE in both simulation and real-world environments over multiple VLA policies and TTS strategies.</p>
+</section>
+
+<section>
+  <h2>Method</h2>
+  <figure class="narrow">
+    <img src="static/images/fig2_collect.png" alt="Randomized rollouts and labels" loading="lazy">
+    <figcaption><b>Randomized rollouts and labels.</b> Left: four training rollouts, one dot per decision step from the start of the task, each step TTS is triggered (red) with the rollout's designed probability <i>e<sub>i</sub></i> or skipped (grey), until success (check) or failure (cross). Right: the four forms of the label <i>g<sub>i,t</sub></i> of Eq.&nbsp;(3) by decision and outcome, each pointed to by a ringed step; <i>y&#772;<sub>e<sub>i</sub></sub></i>: mean success of the trigger rate <i>e<sub>i</sub></i>.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Results</h2>
+
+  <figure>
+    <img src="static/images/fig3_results.png" alt="Trade off between success rate and compute" loading="lazy">
+    <figcaption><b>Trade off between success rate and compute.</b> Rows: policies and benchmarks; columns: TTS strategies. The horizontal axis is the trigger rate <i>e</i>, the fraction of decision steps at which the selector runs. The red star marks the SGE at <i>&theta;</i>&thinsp;=&thinsp;0. The grey and orange crosses mark random skipping and the ATTC-style trigger run at the same trigger rate as the SGE. The black star marks the original TTS strategy and the hollow circle no TTS. Error bars show &plusmn; one SD where the setting was replicated. Dotted lines mark the full-TTS and no-TTS levels, the shaded band spans the per-task trigger rates of the SGE at <i>&theta;</i>&thinsp;=&thinsp;0, and the SGE curve ends at <i>&theta;</i>&thinsp;=&thinsp;0 which is the default setting for SGE. The manual rules G, G+B, V, V+ and all are defined in Sec.&nbsp;4.1.</figcaption>
+  </figure>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>TTS strategy</th><th>no TTS</th><th>original</th><th>random</th><th>ATTC</th><th class="ours"><b>SGE</b> (ours)</th></tr></thead>
+    <tbody>
+    <tr class="grp first"><td colspan="6"><i>&pi;</i><sub>0</sub> on SIMPLER</td></tr>
+    <tr><td>CoVer</td><td rowspan="3">40.1<span class="pm">&thinsp;&plusmn;&thinsp;1.5</span></td><td>59.0<span class="pm">&thinsp;&plusmn;&thinsp;2.1</span></td><td>55.9<span class="pm">&thinsp;&plusmn;&thinsp;1.5</span></td><td>50.5<span class="pm">&thinsp;&plusmn;&thinsp;1.3</span></td><td class="ours">60.8<span class="pm">&thinsp;&plusmn;&thinsp;2.6</span></td></tr>
+    <tr><td>RoboMonkey</td><td>60.3<span class="pm">&thinsp;&plusmn;&thinsp;1.8</span></td><td>60.9<span class="pm">&thinsp;&plusmn;&thinsp;2.0</span></td><td>54.4<span class="pm">&thinsp;&plusmn;&thinsp;2.2</span></td><td class="ours">63.9<span class="pm">&thinsp;&plusmn;&thinsp;1.2</span></td></tr>
+    <tr><td>TACO</td><td>58.8<span class="pm">&thinsp;&plusmn;&thinsp;1.8</span></td><td>58.8<span class="pm">&thinsp;&plusmn;&thinsp;2.2</span></td><td>51.0<span class="pm">&thinsp;&plusmn;&thinsp;1.1</span></td><td class="ours">60.7<span class="pm">&thinsp;&plusmn;&thinsp;2.3</span></td></tr>
+    <tr class="grp"><td colspan="6">GR00T N1.7 on SIMPLER</td></tr>
+    <tr><td>CoVer</td><td rowspan="3">42.5<span class="pm">&thinsp;&plusmn;&thinsp;2.2</span></td><td>51.4<span class="pm">&thinsp;&plusmn;&thinsp;2.1</span></td><td>47.5<span class="pm">&thinsp;&plusmn;&thinsp;2.5</span></td><td>49.8<span class="pm">&thinsp;&plusmn;&thinsp;2.2</span></td><td class="ours">57.2<span class="pm">&thinsp;&plusmn;&thinsp;2.8</span></td></tr>
+    <tr><td>RoboMonkey</td><td>58.2<span class="pm">&thinsp;&plusmn;&thinsp;1.9</span></td><td>53.5<span class="pm">&thinsp;&plusmn;&thinsp;1.7</span></td><td>56.6<span class="pm">&thinsp;&plusmn;&thinsp;1.8</span></td><td class="ours">62.8<span class="pm">&thinsp;&plusmn;&thinsp;2.7</span></td></tr>
+    <tr><td>TACO</td><td>57.1<span class="pm">&thinsp;&plusmn;&thinsp;1.8</span></td><td>55.4<span class="pm">&thinsp;&plusmn;&thinsp;2.3</span></td><td>52.0<span class="pm">&thinsp;&plusmn;&thinsp;1.0</span></td><td class="ours">60.1<span class="pm">&thinsp;&plusmn;&thinsp;2.4</span></td></tr>
+    <tr class="grp"><td colspan="6"><i>&pi;</i><sub>0.5</sub> on RoboLab</td></tr>
+    <tr><td>CoVer</td><td rowspan="3">39.4<span class="pm">&thinsp;&plusmn;&thinsp;4.3</span></td><td>45.6<span class="pm">&thinsp;&plusmn;&thinsp;2.2</span></td><td>45.6<span class="pm">&thinsp;&plusmn;&thinsp;1.4</span></td><td>46.0<span class="pm">&thinsp;&plusmn;&thinsp;4.4</span></td><td class="ours">48.3<span class="pm">&thinsp;&plusmn;&thinsp;3.3</span></td></tr>
+    <tr><td>RoboMonkey</td><td>34.2<span class="pm">&thinsp;&plusmn;&thinsp;1.9</span></td><td>41.0<span class="pm">&thinsp;&plusmn;&thinsp;2.6</span></td><td>43.3<span class="pm">&thinsp;&plusmn;&thinsp;4.6</span></td><td class="ours">53.6<span class="pm">&thinsp;&plusmn;&thinsp;4.4</span></td></tr>
+    <tr><td>TACO</td><td>43.7<span class="pm">&thinsp;&plusmn;&thinsp;3.2</span></td><td>44.7<span class="pm">&thinsp;&plusmn;&thinsp;3.5</span></td><td>44.4<span class="pm">&thinsp;&plusmn;&thinsp;1.2</span></td><td class="ours">49.9<span class="pm">&thinsp;&plusmn;&thinsp;2.6</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="cap"><b>Same budget, better performance.</b> Success rate (%) &plusmn; SD over replicates. Random skipping and the ATTC-style strategy runs at the trigger rate of the SGE, so the three share the same compute budget.</p>
+  <div class="tablewrap">
+  <table>
+    <thead>
+      <tr><th rowspan="2" style="vertical-align:bottom">TTS Strategy</th><th colspan="3" style="border-bottom:1px solid #9aa2af">average frequency (Hz) &uarr;</th><th colspan="3" style="border-bottom:1px solid #9aa2af">s / episode &darr;</th></tr>
+      <tr><th>original</th><th class="ours">SGE</th><th>gain</th><th>original</th><th class="ours">SGE</th><th>saved</th></tr>
+    </thead>
+    <tbody>
+    <tr class="grp first"><td colspan="7"><i>&pi;</i><sub>0</sub> on SIMPLER</td></tr>
+    <tr><td>CoVer</td><td>3.55</td><td class="ours">4.76</td><td>1.3&times;</td><td>4.1</td><td class="ours">3.0</td><td>27%</td></tr>
+    <tr><td>RoboMonkey</td><td>1.97</td><td class="ours">3.41</td><td>1.7&times;</td><td>6.5</td><td class="ours">3.9</td><td>40%</td></tr>
+    <tr><td>TACO</td><td>3.89</td><td class="ours">4.89</td><td>1.3&times;</td><td>3.4</td><td class="ours">2.7</td><td>19%</td></tr>
+    <tr class="grp"><td colspan="7">GR00T N1.7 on SIMPLER</td></tr>
+    <tr><td>CoVer</td><td>2.86</td><td class="ours">3.78</td><td>1.3&times;</td><td>4.4</td><td class="ours">3.4</td><td>23%</td></tr>
+    <tr><td>RoboMonkey</td><td>1.77</td><td class="ours">2.82</td><td>1.6&times;</td><td>7.2</td><td class="ours">4.4</td><td>39%</td></tr>
+    <tr><td>TACO</td><td>3.16</td><td class="ours">3.94</td><td>1.2&times;</td><td>4.1</td><td class="ours">3.4</td><td>16%</td></tr>
+    <tr class="grp"><td colspan="7"><i>&pi;</i><sub>0.5</sub> on RoboLab</td></tr>
+    <tr><td>CoVer</td><td>1.37</td><td class="ours">2.57</td><td>1.9&times;</td><td>23.9</td><td class="ours">12.5</td><td>48%</td></tr>
+    <tr><td>RoboMonkey</td><td>0.83</td><td class="ours">1.69</td><td>2.0&times;</td><td>39.0</td><td class="ours">21.2</td><td>46%</td></tr>
+    <tr><td>TACO</td><td>1.48</td><td class="ours">2.63</td><td>1.8&times;</td><td>21.3</td><td class="ours">10.9</td><td>49%</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="cap"><b>Average inference frequency and inference time</b> (one NVIDIA B200 GPU, 12 CPU cores). Average frequency: decisions per second on average; s / episode: inference seconds per successful episode. Gain and saved: the SGE against original TTS strategy.</p>
+  <div class="two">
+    <figure>
+      <img src="static/images/fig4_robot.png" alt="Real-world evaluation: success rate and completion time against compute" loading="lazy">
+      <figcaption><b>Real-world evaluation: success rate and completion time against compute.</b> Top: success rate. Bottom: wall-clock seconds per episode. The manual rule is the &ldquo;all&rdquo; rule of Sec.&nbsp;4.1.</figcaption>
+    </figure>
+    <figure>
+      <img src="static/images/fig5_learned.png" alt="When the SGE spends compute" loading="lazy">
+      <figcaption><b>When the SGE spends compute</b> (<i>&pi;</i><sub>0</sub> on SIMPLER). (a) TTS steps around the step at which the gripper first closes (framed), one row per selector, each row's maximum printed. (b) TTS steps with the gripper open or closed; (c) after a skipped or a TTS step; (d) by the arm's speed before the decision.</figcaption>
+    </figure>
+  </div>
+  <figure>
+    <img src="static/images/fig6_episodes.png" alt="Illustration of SGE prediction in episodes" loading="lazy">
+    <figcaption><b>Illustration of SGE prediction in episodes.</b> Successful episodes at <i>&theta;</i>&thinsp;=&thinsp;0 on SIMPLER, RoboLab and a real robot, one frame per decision step. A red border marks the TTS steps triggered by SGE, the number in each frame is SGE's predicted gain <i>&gcirc;</i>. And a teal tag names the manual rule (Sec.&nbsp;4.1) that triggers there.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Videos</h2>
+  <p>Whenever the frame turns red, the SGE has decided to trigger TTS at the step, and the TTS strategy selects among the sampled candidates (40 per TTS step on SIMPLER, 100 on RoboLab and on the real-world evaluation); a grey frame means that a single sampled action chunk is executed without TTS.</p>
+  <div class="legend"><span><i class="sw"></i>red frame: TTS</span><span><i class="sw g"></i>grey frame: original action chunk</span></div>
+
+  <h3>SIMPLER and RoboLab</h3>
+  <div class="vid"><video controls autoplay loop muted playsinline preload="metadata" src="static/videos/supp_video_sim.mp4"></video></div>
+
+  <h3>Real-world evaluation: put the banana on the tape</h3>
+  <div class="vid"><video controls autoplay loop muted playsinline preload="metadata" src="static/videos/supp_video_real_2.mp4"></video></div>
+  <div class="vid"><video controls autoplay loop muted playsinline preload="metadata" src="static/videos/supp_video_real_4.mp4"></video></div>
+
+  <h3>Real-world evaluation: put the onion on the cube</h3>
+  <div class="vid"><video controls autoplay loop muted playsinline preload="metadata" src="static/videos/supp_video_real_6.mp4"></video></div>
+  <div class="vid"><video controls autoplay loop muted playsinline preload="metadata" src="static/videos/supp_video_real_7.mp4"></video></div>
+</section>
+
+<section>
+  <h2>BibTeX</h2>
+<pre>@article{jin2026sge,
+  title   = {Scaling Gain Estimator: Learning to Allocate Test-Time Compute Dynamically for Vision-Language-Action Models},
+  author  = {Jin, Yangchenchen and Han, Yuning and Liu, Yudong and Man, Yunze and Duan, Lin and Kahveci, Tamer and Yin, Hongxu and Sun, Jingwei},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+</section>
+
+</main>
+
+<footer class="wrap">Scaling Gain Estimator project page.</footer>
+
+<script>
+document.querySelectorAll('.btn').forEach(function (b) {
+  var u = (b.getAttribute('data-href') || '').trim();
+  if (u) { b.href = u; } else { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
+});
+</script>
+</body>
+</html>
