@@ -25,7 +25,7 @@ sup{font-size:.66em;line-height:0;font-weight:400;color:var(--muted)}
 .logos{display:flex;flex-wrap:wrap;gap:44px;align-items:center;justify-content:center;margin:30px 0 34px}
 .logos img{display:block;height:38px;width:auto}
 .btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-.btn{display:inline-flex;align-items:center;gap:9px;padding:11px 22px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:15px;transition:transform .12s,background .12s}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:11px 22px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:15px;transition:transform .12s}
 .btn:hover{background:#000;transform:translateY(-1px)}
 .btn svg{width:18px;height:18px;fill:currentColor;flex:none}
 .btn.off{background:#eceef2;color:#7f8997;cursor:default;pointer-events:none}
@@ -35,14 +35,13 @@ section+section{border-top:1px solid var(--line)}
 h2{font-family:var(--serif);font-weight:600;font-size:32px;line-height:1.2;letter-spacing:-.01em;color:var(--ink);margin:0 0 26px;text-align:center}
 h3{font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:44px 0 14px;text-align:center}
 p{margin:0 0 14px}
-.prose{max-width:780px;margin-left:auto;margin-right:auto}
 .abstract p{font-size:17.5px;line-height:1.75}
 figure{margin:0 0 44px}
 figure:last-child{margin-bottom:0}
 .teaser{padding-top:8px}
 figure img{display:block;width:100%;height:auto}
 figure.narrow img{max-width:700px;margin:0 auto}
-figcaption,.cap{color:var(--muted);font-size:14.5px;line-height:1.65;margin:16px auto 0;max-width:860px}
+figcaption,.cap{color:var(--muted);font-size:14.5px;line-height:1.65;margin:16px 0 0}
 figcaption b,.cap b{color:var(--ink);font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start;margin-bottom:44px}
 .two figure{margin:0}
@@ -62,7 +61,7 @@ video{display:block;width:100%;height:auto;border-radius:10px;background:#000;bo
 .legend{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;font-size:14.5px;color:var(--muted);margin:18px 0 0}
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:7px;border:2px solid var(--accent)}
 .sw.g{border-color:#9aa0a8}
-pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:18px 20px;overflow-x:auto;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0 auto;max-width:860px;color:var(--ink)}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:18px 20px;overflow-x:auto;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;color:var(--ink)}
 footer{border-top:1px solid var(--line);padding:28px 0 56px;color:var(--muted);font-size:14px;text-align:center}
 @media (max-width:760px){.two{grid-template-columns:1fr}body{font-size:16px}header{padding:44px 0 32px}section{padding:40px 0}h2{font-size:27px}.logos{gap:28px}.logos img{height:30px}}
 </style>
@@ -89,6 +88,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 56px;color:var(--muted);f
   <!-- LOGOS: add further logo files to static/images/ and list them here. -->
   <div class="logos">
     <img src="static/images/uf_logo.png" alt="University of Florida">
+    <img src="static/images/nvidia_logo.svg" alt="NVIDIA">
   </div>
   <!-- LINKS: paste a URL into data-href to activate a button; leave it empty to keep the button greyed out. -->
   <div class="btns">
@@ -110,7 +110,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 56px;color:var(--muted);f
   </figure>
 </section>
 
-<section class="abstract prose">
+<section class="abstract">
   <h2>Abstract</h2>
   <p>Test-time scaling (TTS) improves the performance of vision-language-action (VLA) models by sampling multiple candidate actions and selecting the best one at each action step. However, applying TTS at every step introduces substantial computational overhead from both candidate generation and selection, significantly increasing task completion time. We observe that the effectiveness of TTS varies substantially between action steps, and applying TTS at certain steps can even reduce task success rates. Motivated by this observation, we propose the Scaling Gain Estimator (SGE), which learns &ldquo;when to scale&rdquo; by predicting the expected improvement in task success from applying TTS at the current step. SGE is a lightweight linear model built on the frozen VLA policy's representations. It is trained using only binary success/failure feedback from TTS rollouts, requiring neither expert demonstrations nor state resets. By selectively allocating additional computation only to steps where TTS is predicted to be beneficial, SGE improves both task success rates and execution efficiency over full-time TTS. We evaluate SGE in both simulation and real-world environments over multiple VLA policies and TTS strategies.</p>
 </section>
@@ -191,7 +191,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 56px;color:var(--muted);f
 
 <section>
   <h2>Videos</h2>
-  <p class="prose">Whenever the frame turns red, the SGE has decided to trigger TTS at the step, and the TTS strategy selects among the sampled candidates (40 per TTS step on SIMPLER, 100 on RoboLab and on the real-world evaluation); a grey frame means that a single sampled action chunk is executed without TTS.</p>
+  <p>Whenever the frame turns red, the SGE has decided to trigger TTS at the step, and the TTS strategy selects among the sampled candidates (40 per TTS step on SIMPLER, 100 on RoboLab and on the real-world evaluation); a grey frame means that a single sampled action chunk is executed without TTS.</p>
   <div class="legend"><span><i class="sw"></i>red frame: TTS</span><span><i class="sw g"></i>grey frame: original action chunk</span></div>
 
   <h3>SIMPLER and RoboLab</h3>
